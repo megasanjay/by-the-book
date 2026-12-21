@@ -1,0 +1,29 @@
+{
+  "name": "by-the-book",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt generate",
+    "dev": "nuxt dev",
+    "preview": "nuxt preview",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "check": "pnpm lint && pnpm fmt:check",
+    "postinstall": "nuxt prepare"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "1.2.166",
+    "@nuxt/ui": "4.13.2",
+    "@vite-pwa/assets-generator": "2.0.0",
+    "@vite-pwa/nuxt": "2.0.5",
+    "@vueuse/core": "15.1.0",
+    "nuxt": "4.7.1",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vue": "3.5.47"
+  }
+}
