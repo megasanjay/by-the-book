@@ -14,7 +14,7 @@ useHead({
 });
 
 useSeoMeta({
-  titleTemplate: (title) => (title ? `${title} · By the Book` : "By the Book"),
+  titleTemplate: (title) => (title ? `${title} | By the Book` : "By the Book"),
 });
 </script>
 
