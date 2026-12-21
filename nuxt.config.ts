@@ -11,6 +11,13 @@ export default defineNuxtConfig({
 
   css: ["~/assets/css/main.css"],
 
+  // Dark mode only. A fresh storage key ignores any "light" saved by the old toggle.
+  colorMode: {
+    preference: "dark",
+    fallback: "dark",
+    storageKey: "by-the-book-color-mode-dark",
+  },
+
   devtools: { enabled: true },
 
   app: {
@@ -35,8 +42,6 @@ export default defineNuxtConfig({
       icons: [
         "lucide:x",
         "lucide:check",
-        "lucide:sun",
-        "lucide:moon",
         "lucide:chevron-down",
         // Action icons, defined in app/utils/strategy.ts (not scanned).
         "lucide:plus",
