@@ -116,7 +116,13 @@ function answer(chosen: Action) {
       });
     }
     advanceTimer = setTimeout(next, ok ? 180 : 1400);
-  } else if (ok && prefs.value.autoAdvance && !prefs.value.explainAll) {
+  } else if (
+    ok &&
+    prefs.value.autoAdvance &&
+    !prefs.value.explainAll &&
+    // Voice mode deals the next hand itself, once it has finished speaking.
+    !voice.enabled.value
+  ) {
     advanceTimer = setTimeout(next, 650);
   } else {
     nextTick(() =>
@@ -216,7 +222,8 @@ function stopBlitz() {
 }
 
 watch(mode, (m) => {
-  if (m !== "blitz") {
+  if (m === "blitz") voice.stop();
+  else {
     stopBlitz();
     round.value = makeRound();
     resetRound();
@@ -261,6 +268,62 @@ useEventListener(window, "keydown", (e: KeyboardEvent) => {
     answer(action);
   }
 });
+
+/* ------------------------------------------------------------------ voice */
+
+const dealText = () =>
+  dealSpeech(
+    round.value.player,
+    round.value.dealer,
+    prefs.value.showTotal || mode.value === "learn" ? handLabel.value : null,
+  );
+
+function feedbackText() {
+  const { row, up, answer: play } = round.value;
+  const label = ACTION_META[play].label;
+  const reason = why(row, up, rules.value);
+  const rule = tip(row, up, rules.value);
+
+  if (mode.value === "learn")
+    return `${dealText()} ${label}. ${reason} Rule to remember: ${rule}`;
+  if (last.value && !last.value.ok)
+    return `Not quite. You picked ${ACTION_META[last.value.chosen].label.toLowerCase()}. The right play is ${label.toLowerCase()}. ${reason} Rule to remember: ${rule}`;
+  return prefs.value.explainAll ? `Correct! ${rule}` : "Correct!";
+}
+
+const voice = useVoiceMode({
+  key: () => `${round.value.id}:${phase.value}`,
+  readOnly: () => mode.value === "learn",
+  answering: () => phase.value === "answering",
+  dealText,
+  feedbackText,
+  hintText: () => {
+    hinted.value = true;
+    const { you, dealer, ask } = hintData.value;
+    return `${you.text} ${dealer.text} ${ask}`;
+  },
+  blocked: (action) => {
+    if (action === "split" && !isPair.value)
+      return "You can only split a pair. Pick another play.";
+    if (!actions.value.includes(action))
+      return "Surrender is off in your table rules. Pick another play.";
+    return null;
+  },
+  choices: () => {
+    const names = actions.value
+      .filter((a) => a !== "split" || isPair.value)
+      .map((a) => ACTION_META[a].label.toLowerCase());
+    return `You can say ${names.slice(0, -1).join(", ")}, or ${names.at(-1)}.`;
+  },
+  answer,
+  next,
+});
+const {
+  status: voiceStatus,
+  heard: voiceHeard,
+  error: voiceError,
+  paused: voicePaused,
+} = voice;
 
 /* ------------------------------------------------------------------- misc */
 
@@ -434,6 +497,17 @@ const showTable = computed(
         @click="focus = item.value as Focus"
       />
     </div>
+
+    <VoiceBar
+      v-if="mode !== 'blitz'"
+      v-model:paused="voicePaused"
+      :status="voiceStatus"
+      :heard="voiceHeard"
+      :error="voiceError"
+      :read-only="mode === 'learn'"
+      @start="voice.start"
+      @stop="voice.stop"
+    />
 
     <!-- Blitz timer -->
     <div v-if="mode === 'blitz' && blitz.state === 'running'" class="space-y-1">
